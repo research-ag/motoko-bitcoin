@@ -18,7 +18,9 @@ transactions, BIP32, ECDSA, and hashing), published to Mops as
   `mops.toml` runs `wasm-opt` on them.
 - To format, run `mops format` (Motoko, with `mo-fmt` pinned in `mops.toml`
   and configured in `mo-fmt.toml`) and `npx -y prettier --write '**/*.{json,md}'`
-  (Markdown and JSON). CI checks both.
+  (Markdown and JSON). CI checks both. `mops format` keeps blocks marked
+  `// prettier-ignore`, such as the RIPEMD-160 round tables, but re-indents
+  their first line; re-indent the rest of the block by hand to match.
 
 ## Layout
 
