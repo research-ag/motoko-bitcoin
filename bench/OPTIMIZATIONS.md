@@ -474,8 +474,9 @@ gain (the `mul` column), as they need no more doublings than one GLV half.
     digits of G cheaper, so a wider window for the four precomputed G
     tables pays more than at step 11. The tables grow from 16 to 64 points
     each, regenerated with `scripts/secp256k1_generator_table.py 8`.
-    Measured against step 27, which step 28 doesn't change on secp256k1 (canister calling `Jacobi.mulBase` on
-    secp256k1, Wasm after `wasm-opt -O3`):
+    Measured against step 27, which step 28 doesn't change on secp256k1
+    (canister calling `Jacobi.mulBase` on secp256k1, Wasm after
+    `wasm-opt -O3`):
 
     | Tables      | Points |              Wasm |  `mulBase` |     Verify | BIP32 depth 5 |
     | :---------- | -----: | ----------------: | ---------: | ---------: | ------------: |
