@@ -44,7 +44,8 @@ the same on moc 2.0.0, 2.2.3 and 2.2.5, since its code does no bignum shifts
 | `Field.pow` by machine words           |   50_204_473 |     0% |    3.39 MiB |     0% |   142_268_903 |  −0.1% |     13_611_609 |     0% |
 | Doubling for a = −3                    |   50_204_349 |     0% |    3.39 MiB |     0% |   142_268_593 |     0% |     13_611_556 |     0% |
 | Shared-Z tables for Q                  |   47_839_854 |  −4.7% |    3.24 MiB |  −4.4% |   142_127_226 |  −0.1% |     13_619_009 |  +0.1% |
-| Width-8 tables for G                   |   45_511_867 |  −4.9% |    3.09 MiB |  −4.6% |   132_691_633 |  −6.6% |     13_066_187 |  −4.1% |
+| Affine tables on a ≠ 0 curves          |   47_839_447 |     0% |    3.24 MiB |     0% |   142_126_776 |     0% |     13_619_236 |     0% |
+| Width-8 tables for G                   |   45_511_710 |  −4.9% |    3.09 MiB |  −4.6% |   132_689_263 |  −6.6% |     13_065_396 |  −4.1% |
 
 Starting with "Precomputed tables for G", `bench/ec_ops.bench.mo`
 also measures full-size operations on secp256k1 (instructions; Δ vs the row
@@ -68,7 +69,8 @@ above):
 | `Field.pow` by machine words       |  5_598_658 |  −0.3% | 22_200_240 |     0% | 42_750_778 |     0% | 52_180_849 |     0% |
 | Doubling for a = −3                |  5_598_658 |     0% | 22_200_179 |     0% | 42_750_653 |     0% | 52_180_724 |     0% |
 | Shared-Z tables for Q              |  5_598_658 |     0% | 22_148_304 |  −0.2% | 38_908_267 |  −9.0% | 49_857_860 |  −4.5% |
-| Width-8 tables for G               |  5_598_658 |     0% | 20_553_487 |  −7.2% | 38_951_869 |  +0.1% | 47_526_084 |  −4.7% |
+| Affine tables on a ≠ 0 curves      |  5_598_658 |     0% | 22_148_214 |     0% | 38_908_293 |     0% | 49_857_774 |     0% |
+| Width-8 tables for G               |  5_598_658 |     0% | 20_553_330 |  −7.2% | 38_951_895 |  +0.1% | 47_525_614 |  −4.7% |
 
 Columns:
 
@@ -450,11 +452,29 @@ gain (the `mul` column), as they need no more doublings than one GLV half.
     secp256k1 prime is so close to 2²⁵⁶ only a bound of 2p would save a
     part of that, at the cost of extra checks at every equality test.
 
-28. **Width-8 tables for G.** Steps 11–27 made everything except the
+28. **Affine tables on a ≠ 0 curves.** On curves without GLV parameters,
+    such as secp256r1, the tables of odd multiples had a different Z per
+    entry, so every addition in the main loop was a full addition. They
+    are now built with `coZOddMultiples` (step 27) and share one Z, and
+    `wnafSum` converts all such tables of one operation to affine
+    coordinates with a single field inversion (Montgomery's trick), so
+    the loop takes mixed additions. On a = 0 curves without GLV
+    parameters the shared Z takes the isomorphic-curve path of step 27
+    instead. On secp256r1: verify 91_234_007 → 87_222_783 instructions
+    (−4.4%), heap 5.59 → 5.42 MiB (−3.0%); `mulAdd` −3.9%, `mulBase`
+    −1.9%, `mul` −1.0%. secp256k1 doesn't change.
+
+    Measured first: one inversion per table instead of one for all
+    (verify −2.3%, `mulAdd` −1.4%), and keeping the shared-Z tables
+    Jacobian with Z² and Z³ computed once per table (verify −2.1%,
+    `mulAdd` −2.0%). Shared-Z tables with general additions alone were
+    1.9% slower.
+
+29. **Width-8 tables for G.** Steps 11–27 made everything except the
     digits of G cheaper, so a wider window for the four precomputed G
     tables pays more than at step 11. The tables grow from 16 to 64 points
     each, regenerated with `scripts/secp256k1_generator_table.py 8`.
-    Measured against step 27 (canister calling `Jacobi.mulBase` on
+    Measured against step 27, which step 28 doesn't change on secp256k1 (canister calling `Jacobi.mulBase` on
     secp256k1, Wasm after `wasm-opt -O3`):
 
     | Tables      | Points |              Wasm |  `mulBase` |     Verify | BIP32 depth 5 |
