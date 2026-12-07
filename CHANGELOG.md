@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Wider precomputed tables for the secp256k1 generator: ECDSA verification
+  −4.9%, `Jacobi.mulBase()` −7.2%, BIP32 derivation −6.6%. The Wasm module
+  grows by about 63 KB.
+
 ## [0.3.1] - 2026-12-03
 
 ### Added
